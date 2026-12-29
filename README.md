@@ -1,6 +1,6 @@
-# 星扣AR创作平台·教育版
+# 多品牌 AR 创作平台官网
 
-基于 Vue 3 + TypeScript + Element Plus 构建的 AR 教育平台官网首页。
+同一个 Vue 应用提供星扣、夏鼎、夏鼎 × Rokid、Rokid AR 和 XR UGC 五套首页。域名选择和 Docker 品牌锁定逻辑见 `src/config/brandProvider.ts`。
 
 ## 技术栈
 
@@ -20,6 +20,7 @@ src/
 │   └── styles/       # 全局样式和变量
 ├── components/       # 组件
 │   ├── common/       # 通用组件 (卡片、弹窗等)
+│   ├── home/         # 多品牌导航、首屏、功能展示、画廊和页脚
 │   └── sections/     # 页面区块组件
 ├── composables/      # 组合式函数
 ├── services/         # API 服务
@@ -73,7 +74,17 @@ Docker 运行时后端代理使用 `APP_API_N_URL`：
 npm run dev
 ```
 
-访问 http://localhost:5173
+开发服务器默认使用 5173 端口。未锁定 `BRAND_ID` 时，可直接打开下列页面。
+
+| 品牌 | 本地预览 | 展示内容 |
+|------|------|------|
+| XR UGC | [xrugc](http://localhost:5173/?brand=xrugc&lang=en-US) | 场景轮播、语言切换、[开发日志](http://localhost:5173/devlog?brand=xrugc&lang=zh-CN) |
+| 星扣智能 | [xingkou](http://localhost:5173/?brand=xingkou) | 自然、天文与历史立体书 |
+| 夏鼎科技 | [xiading-macau](http://localhost:5173/?brand=xiading-macau) | 澳门城市水彩、教育实践与比赛 |
+| 夏鼎 × Rokid | [xiading-rokid](http://localhost:5173/?brand=xiading-rokid) | 联合品牌、硬件和课堂应用 |
+| Rokid AR | [mrpp](http://localhost:5173/?brand=mrpp) | 职业实训、设备图库、深浅主题 |
+
+通用组件位于 `src/components/home/`，品牌样式见 `src/assets/styles/home.scss`。调整首页标题与行动按钮时，单语品牌修改 `src/config/brandRegistry.ts`，XR UGC 修改 `src/i18n/locales/` 中各语言的 `xrugc.hero`。首屏标题的换行分别用 `\n` 和 `{br}`。品牌插图存放在 `public/art/`，产品截图继续使用 `public/images/` 中的原图。
 
 ### 构建生产版本
 
@@ -93,9 +104,8 @@ npm run preview
 
 项目包含 Docker Compose 配置，可一键启动 WordPress + MySQL 作为内容管理后端。
 
-`xiading.cc` 和 `xiading.hxgxonline.com` 及其子域名共用夏鼎 × Rokid 联合品牌首页。
-Docker 环境变量 `BRAND_ID` 留空时按域名识别，也可设置 `BRAND_ID=xiading-rokid` 锁定品牌。已有的 `BRAND_ID=xiading` 同样会加载联合品牌首页。
-本地使用 `/?brand=xiading-rokid` 预览，旧链接 `/?brand=xiading` 也会打开同一页面。
+当 `BRAND_ID` 留空时，`xiading.cc`、`xiading.hxgxonline.com` 及其子域名都使用夏鼎 × Rokid 联合品牌。
+已有的 `BRAND_ID=xiading` 和 `/?brand=xiading` 继续指向 `xiading-rokid`。澳门城市课堂独立版使用 `/?brand=xiading-macau` 或 `BRAND_ID=xiading-macau`。容器中显式锁定的品牌优先于链接与域名。
 
 ```bash
 # 启动服务
@@ -140,7 +150,7 @@ Element Plus 组件和 Vue API 已配置自动导入，无需手动 import：
 ## 开发环境说明
 
 - **Node 版本**: 推荐使用 Node.js 18 LTS（例如 18.18+），避免使用过旧版本。
-- **包管理器**: 默认使用 `npm`（项目基于 `package-lock.json` 锁定依赖，不建议混用 `pnpm` / `yarn` 安装）。
+- **包管理器**: 本地可通过 npm 运行脚本。Docker 使用 pnpm 9.15.0 和 `pnpm-lock.yaml`，更新依赖时需同步锁文件。
 - **常用命令**:
   - 安装依赖：`npm install`
   - 本地开发：`npm run dev`

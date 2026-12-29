@@ -6,7 +6,7 @@ import { getBrandConfig, isValidBrandId, getAllBrandIds } from '../brandRegistry
  * Validates: Requirements 15.1, 16.2
  */
 
-const VALID_BRAND_IDS = ['xingkou', 'xiading-rokid', 'xrugc', 'mrpp'] as const
+const VALID_BRAND_IDS = ['xingkou', 'xiading-macau', 'xiading-rokid', 'xrugc', 'mrpp'] as const
 
 describe('brandRegistry', () => {
   describe('getBrandConfig', () => {

@@ -38,7 +38,7 @@ export function useGeoLocale() {
     locale.value = code
     localStorage.setItem(STORAGE_KEY, code)
     if (isSupportedLocale(code)) {
-      router.replace({ query: { ...route.query, lang: code } })
+      router.replace({ hash: route.hash, query: { ...route.query, lang: code } })
     }
   }
 

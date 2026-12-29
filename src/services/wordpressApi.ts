@@ -181,7 +181,7 @@ export const wordpressApi: WordPressApiService = {
    * @returns Promise<NewsItem[]>
    */
   async getNews(params?: NewsQueryParams): Promise<NewsItem[]> {
-    const baseURL = (window as any).__WORDPRESS_API_URL__ || import.meta.env.VITE_WORDPRESS_API_URL || "";
+    const baseURL = window.__WORDPRESS_API_URL__ || import.meta.env.VITE_WORDPRESS_API_URL || "";
     if (!baseURL) {
       return [];
     }
@@ -235,7 +235,7 @@ export const wordpressApi: WordPressApiService = {
    * @returns Promise<NewsCategory[]>
    */
   async getCategories(): Promise<NewsCategory[]> {
-    const baseURL = (window as any).__WORDPRESS_API_URL__ || import.meta.env.VITE_WORDPRESS_API_URL || "";
+    const baseURL = window.__WORDPRESS_API_URL__ || import.meta.env.VITE_WORDPRESS_API_URL || "";
     if (!baseURL) {
       return [];
     }

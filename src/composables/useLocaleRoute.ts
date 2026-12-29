@@ -77,7 +77,7 @@ export function useLocaleRoute(defaultLocale: LocaleCode = 'en-US') {
   // 如果 URL 没有 ?lang 或不匹配，静默补上
   const queryLang = (route.query.lang as string) || ''
   if (!queryLang || !isSupportedLocale(queryLang)) {
-    router.replace({ query: { ...route.query, lang: initial } })
+    router.replace({ hash: route.hash, query: { ...route.query, lang: initial } })
   }
 
   /** 切换语言 — 更新 URL + i18n + localStorage */
@@ -87,7 +87,7 @@ export function useLocaleRoute(defaultLocale: LocaleCode = 'en-US') {
     activeLang.value = normalized
     locale.value = normalized
     localStorage.setItem(STORAGE_KEY, normalized)
-    router.replace({ query: { ...route.query, lang: normalized } })
+    router.replace({ hash: route.hash, query: { ...route.query, lang: normalized } })
   }
 
   // 监听路由 query 变化（浏览器前进/后退）
@@ -95,7 +95,7 @@ export function useLocaleRoute(defaultLocale: LocaleCode = 'en-US') {
     () => route.query.lang as string,
     (newLang) => {
       const normalized = newLang ? normalizeLocale(newLang) : null
-      if (normalized && normalized !== locale.value) {
+      if (normalized && (normalized !== activeLang.value || normalized !== locale.value)) {
         activeLang.value = normalized
         locale.value = normalized
         localStorage.setItem(STORAGE_KEY, normalized)

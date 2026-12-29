@@ -1,1106 +1,166 @@
 <script setup lang="ts">
-/**
- * 夏鼎 × Rokid 聯合品牌首頁（澳門版）
- * 設計方向：日系淺色清爽 + 科技感點綴 + 非對稱佈局
- * 字體：Zen Kaku Gothic New（標題）+ Noto Sans TC（正文）
- * 配色：淺藍冰白底 #F6F9FD，Logo鋼藍 #4A6FA5 科技強調
- * 佈局：全寬Hero → Zigzag功能 → 橫滑場景 → 非對稱新聞
- */
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { Box, CircleCheck, Connection, Opportunity } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue'
+import { PhArrowUpRight } from '@phosphor-icons/vue'
 import { useBrand } from '@/composables/useBrand'
-// import { useNews } from '@/composables/useNews' // 暫時隱藏平台資訊
-import LoginModal from '@/components/common/LoginModal.vue'
-import { competitionLink } from './competition'
-import HeroSection from './sections/HeroSection.vue'
+import HomeShell from '@/components/home/HomeShell.vue'
+import BrandHero from '@/components/home/BrandHero.vue'
+import ToolExplorer from '@/components/home/ToolExplorer.vue'
+import SceneGallery from '@/components/home/SceneGallery.vue'
 import PartnershipSection from './sections/PartnershipSection.vue'
-import FooterSection from './sections/FooterSection.vue'
-import { loadExternalStylesheet } from '@/utils/externalAssets'
+import { competitionLink } from './competition'
 
-const { footer } = useBrand()
-const buildTime = computed(() => {
-  const timestamp = window.__BUILD_TIME__ || __BUILD_TIME__ || new Date().toISOString()
-  const date = new Date(timestamp)
-  return date.toLocaleString('zh-TW', { 
-    year: 'numeric', 
-    month: '2-digit', 
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  }).replace(/\//g, '-')
-})
+const { brandId, hero } = useBrand()
+const coBranded = computed(() => brandId.value === 'xiading-rokid')
+const links = computed(() => [
+  ...(coBranded.value ? [{ text: '聯合品牌', url: '#partnership' }] : []),
+  { text: '平台功能', url: '#features' },
+  { text: '應用場景', url: '#scenes' },
+  { text: '教育實踐', url: '#cases' },
+  competitionLink,
+])
 
-const showLoginModal = ref(false)
-const showNewsModal = ref(false)
-const selectedNews = ref<any>(null)
-const animatedSections = ref<Set<HTMLElement>>(new Set())
-const navScrolled = ref(false)
-const activeScene = ref(0)
-
-// const { news } = useNews() // 暫時隱藏平台資訊
-
-// 場景標籤自動切換
-let sceneTimer: ReturnType<typeof setInterval> | null = null
-const scenePaused = ref(false)
-
-const startSceneTimer = () => {
-  stopSceneTimer()
-  sceneTimer = setInterval(() => {
-    if (!scenePaused.value) {
-      activeScene.value = (activeScene.value + 1) % scenes.length
-    }
-  }, 4000)
-}
-
-const stopSceneTimer = () => {
-  if (sceneTimer) { clearInterval(sceneTimer); sceneTimer = null }
-}
-
-const pauseScene = () => { scenePaused.value = true }
-const resumeScene = () => { scenePaused.value = false }
-
-const handleOpenLogin = () => { showLoginModal.value = true }
-// 暫時隱藏平台資訊
-// const handleOpenNewsDetail = (item: any) => {
-//   selectedNews.value = item
-//   showNewsModal.value = true
-// }
-
-// const blogUrl = computed(() => window.__WORDPRESS_API_URL__ || 'https://blog.hxgxonline.com')
-
-const formatDate = (dateString: string): string => {
-  const date = new Date(dateString)
-  return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`
-}
-
-const isInViewport = (element: HTMLElement) => {
-  const rect = element.getBoundingClientRect()
-  return rect.top <= (window.innerHeight || document.documentElement.clientHeight) * 0.85
-}
-
-const handleScroll = () => {
-  navScrolled.value = window.scrollY > 40
-  document.querySelectorAll('.reveal').forEach((el) => {
-    const element = el as HTMLElement
-    if (!animatedSections.value.has(element) && isInViewport(element)) {
-      element.classList.add('revealed')
-      animatedSections.value.add(element)
-    }
-  })
-}
-
-onMounted(() => {
-  loadExternalStylesheet(
-    'xiading-google-fonts',
-    'https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400;500;700;900&family=Noto+Sans+TC:wght@200;400;500;700&display=swap',
-  )
-  window.addEventListener('scroll', handleScroll)
-  handleScroll()
-  startSceneTimer()
-})
-onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll)
-  stopSceneTimer()
-})
-
-const features = [
-  { id: 'editor', title: '可視化場景編輯器', desc: '拖拽操作，所見即所得。零代碼搭建沉浸式AR教學場景，支持3D模型、音頻、視頻等多類型素材。',
-    image: '/images/ar-platform/UGC场景编辑器界面.webp' },
-  { id: 'logic', title: '邏輯拼圖系統', desc: '可視化節點編排，輕鬆構建複雜交互邏輯。設置觸發器、延時任務、多動作聯動。',
-    image: '/images/ar-platform/拖拽程序生成工具.webp' },
-  { id: 'multiview', title: '第三方視角投屏', desc: '教師用平板實時監控學生AR視角，同步展示給全體學生，課堂管理更高效。',
-    image: '/images/ar-platform/三方视角，用户操作AR医疗头骨内容.webp' },
-  { id: 'collab', title: '多人互動協作', desc: '多台AR設備同時接入同一場景，師生實時互動，團隊協作創作更高效。',
-    image: '/images/ar-platform/多人AR游戏，三方视角.webp' },
-  { id: 'casting', title: '大屏幕投屏展示', desc: '一鍵將AR畫面投射至大屏幕，全班同步觀看，課堂演示與成果展示更直觀。',
-    image: '/images/ar-platform/用户操作AR医疗头骨内容.webp' },
+const atlas = [
+  { art: 'macau-city', title: '澳門 · 大三巴牌坊' },
+  { art: 'macau-sea', title: '澳門 · 海事博物館' },
+  { art: 'macau-race', title: '澳門 · 大賽車博物館' },
 ]
-
+const tools = [
+  { title: '可視化場景編輯器', desc: '把模型、音訊和影片放進同一個場景。調整角度和比例，預覽學生在眼鏡裡看到的世界。', image: '/images/ar-platform/UGC场景编辑器界面.webp' },
+  { title: '邏輯拼圖', desc: '拼接觸發條件與動作，安排線索出現的時機，讓學生透過選擇推進故事。', image: '/images/ar-platform/拖拽程序生成工具.webp' },
+  { title: '第三方視角', desc: '教師可透過平板跟隨學生的 AR 視角，在關鍵步驟提供指導。', image: '/images/ar-platform/三方视角，用户操作AR医疗头骨内容.webp' },
+  { title: '多人互動協作', desc: '多台裝置一起進入同一個場景，學生可以分工觀察、互相提示，共同完成任務。', image: '/images/ar-platform/多人AR游戏，三方视角.webp' },
+  { title: '大屏幕投屏', desc: '將 AR 畫面投放到課室屏幕，讓同學展示作品並分享創作思路。', image: '/images/ar-platform/用户操作AR医疗头骨内容.webp' },
+]
 const scenes = [
-  { title: '戶外探索', desc: '走出教室，在真實環境中體驗AR互動學習。學生可以在校園、公園、博物館等場所，透過AR眼鏡觀察疊加在真實世界上的虛擬內容，將課本知識與實地場景結合，激發好奇心與探究欲望。', image: '/images/ar-platform/澳门AR.webp?v=8869c81d017e', tag: '探索' },
-  { title: '醫療護理', desc: '透過AR技術模擬嬰幼兒護理、外傷處理等臨床場景，學生可在零風險環境中反覆練習標準操作流程，提升實操信心與技能熟練度。', image: '/images/ar-platform/婴幼儿护理 外伤处理.webp', tag: '醫療' },
-  { title: '口腔教學', desc: '將窩溝封閉、根管治療等精細口腔操作以3D可視化方式呈現，學生可自由旋轉、放大觀察每一個步驟細節，理解傳統教材難以展示的內部結構。', image: '/images/ar-platform/AR医疗 窝沟封闭.webp', tag: '教學' },
-  { title: '工業培訓', desc: '掘進機、發動機等大型工業設備1:1還原至AR空間，學員無需進入危險現場即可熟悉設備結構、拆裝流程與維護要點，大幅降低培訓成本與安全風險。', image: '/images/ar-platform/AR掘进机展示.webp', tag: '工業' },
-  { title: '互動遊戲', desc: '將知識點融入AR多人協作遊戲，學生組隊完成任務挑戰，在競爭與合作中自然吸收學習內容，寓教於樂，課堂參與度顯著提升。', image: '/images/ar-platform/两个人玩AR游戏.webp', tag: '娛樂' },
-  { title: '校園教學', desc: '利用AR沙盤模型將地理、歷史、建築等學科內容立體化呈現，教師可在課堂中即時操控展示角度，學生圍繞模型互動討論，深化理解。', image: '/images/ar-platform/AR沙盘，中南大学.webp', tag: '教育' },
+  { title: '戶外探索', desc: '在校園與公園尋找虛擬線索，讓一次實地考察成為一場互動任務。', image: '/images/ar-platform/澳门AR.webp?v=8869c81d017e' },
+  { title: '校園沙盤', desc: '繞着模型觀察建築佈局，把地理、歷史與城市設計放在一起討論。', image: '/art/campus.webp' },
+  { title: '科學課堂', desc: '把行星放在課桌上，從不同角度觀察天體的形態與運行。', image: '/art/classroom.webp' },
+  { title: '醫療護理', desc: '放大器官模型，觀察人體結構，結合模擬護理情境練習操作。', image: '/art/medicine.webp' },
+  { title: '口腔教學', desc: '旋轉牙齒模型，觀察牙面的細微結構，理解窩溝封閉的步驟。', image: '/art/dental.webp' },
+  { title: '工業培訓', desc: '拆解虛擬機械，認識零件的連接方式，模擬維護流程。', image: '/art/industry.webp' },
+  { title: '互動遊戲', desc: '學生在同一個 AR 場景裡各自扮演角色，合作解謎。', image: '/images/ar-platform/多人AR游戏，三方视角.webp' },
 ]
-
-const cases = [
-  { school: '澳門濠江中學', quote: '夏鼎AI+AR課程已在我校常態班落地，學生在真實課堂中體驗沉浸式學習。',
-    person: '濠江中學', role: '實驗室班', stat: { value: '常態班', label: '已落地開課' },
-    image: '/images/ar-platform/school-classroom.webp' },
-  { school: '澳門勞校中學', quote: '作為課程共創與先行試點學校，師生共同參與AI+AR課程的設計與實踐。',
-    person: '勞校中學', role: '課程共創試點', stat: { value: '共創', label: '先行試點' },
-    image: '/images/ar-platform/students-collab.webp' },
-  { school: '澳門科學館', quote: '已採購夏鼎AI+AR課程套件，用於課程教學與教師培訓計畫。',
-    person: '澳門科學館', role: '課程+師資培訓', stat: { value: '採購', label: '課程+培訓' },
-    image: '/images/ar-platform/science-museum.webp' }
-]
-
-const curriculumAreas = [
+const chapters = [
   {
-    id: 'A', title: '概念與認知', codes: 'A-2 · A-8', icon: Opportunity,
-    description: '演算法思維與人工智能三大技術基礎，透過節點邏輯與 AI 建模，變成可操作、可觀察的對象。',
+    title: '合作機構',
+    entries: [
+      ['澳門濠江中學', '實驗室班', '將 AI 與 AR 課程帶入常態班，讓學生在日常課堂體驗沉浸式學習。'],
+      ['澳門勞校中學', '課程共創試點', '師生參與課程設計，透過作品創作與課堂試教完善教案。'],
+      ['澳門科學館', '課程與師資培訓', '採用夏鼎 AI 與 AR 課程套件，開展教學與教師培訓。'],
+    ],
   },
   {
-    id: 'B', title: '應用與創作', codes: 'B-1 · B-8', icon: Box,
-    description: '學生在實訓室親手完成互動多媒體作品：建模、腳本、交互、發佈，全流程自己做。',
+    title: '課程定位',
+    intro: '對標《高中教育階段資訊科技基本學力要求》（2024）四個範疇。保留原有課時、教材和評核，在資訊科技實訓室增加協作與動手實踐。',
+    entries: [
+      ['概念與認知', 'A-2 · A-8', '透過節點邏輯與 AI 建模，觀察演算法如何運作，認識人工智能三大技術基礎。'],
+      ['應用與創作', 'B-1 · B-8', '從建模、腳本和互動設計到發佈，學生親手完成一件互動多媒體作品。'],
+      ['溝通與合作', 'C-3 · C-4', '用多台裝置在同一場景協作，發佈作品時處理素材授權與知識產權。'],
+      ['道德與責任', 'D-2 · D-6', '以澳門文化與國家科技成就為題材，標註 AI 生成內容，討論使用人工智能的倫理界線。'],
+    ],
   },
   {
-    id: 'C', title: '溝通與合作', codes: 'C-3 · C-4', icon: Connection,
-    description: '多台設備接入同一場景協作，作品可發佈共享；過程中處理素材授權與知識產權。',
-  },
-  {
-    id: 'D', title: '道德與責任', codes: 'D-2 · D-6', icon: CircleCheck,
-    description: '以澳門文化與國家科技成就為主題素材；AI 生成內容一律標註，練習倫理邊界。',
+    title: '教研共創',
+    entries: [
+      ['華南師範大學', '教研共創', '張新華團隊參與課程教研共創。'],
+      ['澳門城市大學', '教研共創', '參與 AI 與 AR 教育課程共創。'],
+      ['澳門科技大學', '工程教育', '工程創新學院參與共創。'],
+      ['澳門旅遊大學', '產學院共創', '與產學院共同設計教學內容。'],
+    ],
   },
 ]
+const partners: Record<string, string> = {
+  '華南師範大學': 'scnu',
+  '澳門城市大學': 'cityu',
+  '澳門科技大學': 'must',
+  '澳門旅遊大學': 'utm',
+}
+const chapter = ref(0)
 </script>
 
 <template>
-  <div class="xd">
-    <!-- 背景 -->
-    <div class="xd-bg" aria-hidden="true">
-      <div class="xd-bg__grid"></div>
-      <div class="xd-bg__glow xd-bg__glow--1"></div>
-      <div class="xd-bg__glow xd-bg__glow--2"></div>
-    </div>
-
-    <HeroSection :nav-scrolled="navScrolled" @open-login="handleOpenLogin" />
-    <PartnershipSection />
-
-    <!-- 功能：Bento Grid 便當盒佈局 -->
-    <section id="features" class="xd-section">
-      <div class="xd-section__header reveal">
-        <span class="xd-tag">核心功能</span>
-        <h2 class="xd-section__title">簡單操作，無限可能</h2>
-      </div>
-      <div class="xd-bento reveal">
-        <div v-for="(f, idx) in features" :key="f.id"
-             class="xd-bento__item"
-             :class="{ 'xd-bento__item--hero': idx === 0 }">
-          <div class="xd-bento__img">
-            <img :src="f.image" :alt="f.title" loading="lazy" />
-          </div>
-          <div class="xd-bento__overlay">
-            <span class="xd-bento__num">0{{ idx + 1 }}</span>
-            <h3 class="xd-bento__title">{{ f.title }}</h3>
-            <p class="xd-bento__desc">{{ f.desc }}</p>
-          </div>
+  <HomeShell :brand="brandId" locale="zh-TW" :links="links" login="登入" :action="hero.primaryButtonText" :inverse="coBranded"
+    :closing="coBranded ? '與夏鼎 × Rokid 一起設計下一堂課。' : '用 AR 講述你的澳門故事。'">
+    <template #default="{ openLogin }">
+      <template v-if="coBranded">
+        <BrandHero locale="zh-TW" :slides="[{ art: 'ocean', title: '海洋探索' }]" eyebrow="澳門 AI / AR 教育聯合品牌"
+          :copy="hero" target="#partnership" next-section="#partnership" @login="openLogin" />
+        <PartnershipSection />
+      </template>
+      <BrandHero v-else locale="zh-TW" :slides="atlas" eyebrow="夏鼎科技　/　AI + AR 教育平台"
+        :copy="hero" target="#cases" next-section="#features" @login="openLogin" />
+      <ToolExplorer :artwork="coBranded ? 'macau-race' : 'macau-sea'" locale="zh-TW" tag="平台功能" heading="讓學生走進你設計的課堂" :tools="tools" />
+      <SceneGallery locale="zh-TW" tag="應用場景" heading="從課室到城市" :scenes="scenes" />
+      <section id="cases" class="block wrap">
+        <p class="overline">教育實踐</p>
+        <h2>在澳門，一起把課上好。</h2>
+        <div class="chapters">
+          <button v-for="(item, i) in chapters" :key="item.title" :aria-pressed="i === chapter"
+            aria-controls="practice" @click="chapter = i">{{ item.title }}</button>
         </div>
-      </div>
-    </section>
-
-    <section class="xd-section xd-section--alt xd-curriculum" aria-labelledby="xiading-curriculum-title">
-      <div class="xd-section__header reveal">
-        <span class="xd-tag">課程定位</span>
-        <h2 id="xiading-curriculum-title" class="xd-section__title">不替代課程，只深化實訓</h2>
-        <div class="xd-curriculum__intro">
-          <p>對標《高中教育階段資訊科技基本學力要求》（2024）四範疇，在資訊科技實訓室內承擔協作與實操支撐。</p>
-          <p>原有課時、教材、評核不變，平台只補上<strong>「動手做」</strong>的那一層。</p>
-        </div>
-      </div>
-      <div class="xd-curriculum__cards reveal">
-        <article v-for="area in curriculumAreas" :key="area.id" class="xd-curriculum-card">
-          <div class="xd-curriculum-card__icon" aria-hidden="true">
-            <component :is="area.icon" />
-          </div>
-          <h3>{{ area.id }} | {{ area.title }}</h3>
-          <p class="xd-curriculum-card__codes">{{ area.codes }}</p>
-          <p class="xd-curriculum-card__description">{{ area.description }}</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- 場景：標籤頁切換 -->
-    <section id="scenes" class="xd-section">
-      <div class="xd-section__header reveal">
-        <span class="xd-tag">應用場景</span>
-        <h2 class="xd-section__title">AI/AR賦能多元教學</h2>
-      </div>
-      <div class="xd-tabs reveal">
-        <div class="xd-tabs__nav">
-          <button v-for="(s, idx) in scenes" :key="s.tag"
-                  class="xd-tabs__btn"
-                  :class="{ 'xd-tabs__btn--active': activeScene === idx }"
-                  @click="activeScene = idx">
-            {{ s.tag }}
-          </button>
-        </div>
-        <div class="xd-tabs__panel" @mouseenter="pauseScene" @mouseleave="resumeScene">
-          <Transition name="scene-fade" mode="out-in">
-            <div class="xd-tabs__content" :key="activeScene">
-              <div class="xd-tabs__img">
-                <img :src="scenes[activeScene].image" :alt="scenes[activeScene].title" />
-              </div>
-              <div class="xd-tabs__text">
-                <h3>{{ scenes[activeScene].title }}</h3>
-                <p>{{ scenes[activeScene].desc }}</p>
-              </div>
-            </div>
-          </Transition>
-          <!-- 進度條 -->
-          <div class="xd-tabs__progress">
-            <div v-for="(s, idx) in scenes" :key="s.tag"
-                 class="xd-tabs__progress-dot"
-                 :class="{ 'xd-tabs__progress-dot--active': activeScene === idx, 'xd-tabs__progress-dot--paused': scenePaused && activeScene === idx }"
-                 @click="activeScene = idx">
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 合作夥伴：圖片卡片 -->
-    <section id="cases" class="xd-section">
-      <div class="xd-section__header reveal">
-        <span class="xd-tag">合作落地</span>
-        <h2 class="xd-section__title">已落地的合作夥伴</h2>
-      </div>
-      <div class="xd-partners">
-        <div v-for="(c, idx) in cases" :key="idx" class="xd-partner reveal">
-          <div class="xd-partner__img">
-            <img :src="c.image" :alt="c.school" loading="lazy" />
-            <div class="xd-partner__badge">
-              <span class="xd-partner__badge-val">{{ c.stat.value }}</span>
-              <span class="xd-partner__badge-lbl">{{ c.stat.label }}</span>
-            </div>
-          </div>
-          <div class="xd-partner__body">
-            <h3 class="xd-partner__name">{{ c.school }}</h3>
-            <p class="xd-partner__quote">{{ c.quote }}</p>
-            <span class="xd-partner__role">{{ c.role }}</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 新聞：非對稱佈局 左大右列表（暫時隱藏）
-    <section v-if="news?.length" id="news" class="xd-section xd-section--alt">
-      <div class="xd-section__header reveal">
-        <span class="xd-tag">最新動態</span>
-        <h2 class="xd-section__title">平台資訊</h2>
-      </div>
-      <div class="xd-news-grid reveal">
-        <article v-if="news[0]" class="xd-news-featured" @click="handleOpenNewsDetail(news[0])">
-          <span class="xd-news-featured__date">{{ formatDate(news[0].date) }}</span>
-          <h3 class="xd-news-featured__title">{{ news[0].title }}</h3>
-          <span class="xd-news-featured__link">
-            閱讀全文
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </span>
-        </article>
-        <div class="xd-news-list">
-          <article v-for="item in news.slice(1, 4)" :key="item.id" class="xd-news-list__item" @click="handleOpenNewsDetail(item)">
-            <span class="xd-news-list__date">{{ formatDate(item.date) }}</span>
-            <h3 class="xd-news-list__title">{{ item.title }}</h3>
+        <div id="practice" aria-live="polite">
+          <p v-if="chapters[chapter].intro" class="curriculum-intro">{{ chapters[chapter].intro }}</p>
+          <article v-for="[name, topic, body] in chapters[chapter].entries" :key="name">
+            <h3>
+              <img v-if="partners[name]" :src="'/images/ar-platform/trust-' + partners[name] + '.webp'"
+                :alt="partners[name] === 'utm' ? '澳門旅遊大學氹仔校區展望樓' : ''" loading="lazy" />
+              {{ name }}
+            </h3>
+            <span>{{ topic }}</span><p>{{ body }}</p>
           </article>
-          <a :href="blogUrl" target="_blank" rel="noopener" class="xd-news-list__more">查看更多 →</a>
         </div>
-      </div>
-    </section>
-    -->
-
-    <!-- 產學研背書 -->
-    <section class="xd-trust reveal">
-      <div class="xd-trust__inner">
-        <h3 class="xd-trust__title">產學研共創 · 權威背書</h3>
-        <div class="xd-trust__items">
-          <div class="xd-trust__item">
-            <div class="xd-trust__img">
-              <img src="/images/ar-platform/trust-scnu.webp" alt="華南師範大學" loading="lazy" />
-            </div>
-            <div class="xd-trust__text">
-              <span class="xd-trust__name">華南師範大學</span>
-              <span class="xd-trust__role">張新華團隊教研共創</span>
-            </div>
-          </div>
-          <div class="xd-trust__item">
-            <div class="xd-trust__img">
-              <img src="/images/ar-platform/trust-cityu.webp" alt="澳門城市大學" loading="lazy" />
-            </div>
-            <div class="xd-trust__text">
-              <span class="xd-trust__name">澳門城市大學</span>
-              <span class="xd-trust__role">教研共創</span>
-            </div>
-          </div>
-          <div class="xd-trust__item">
-            <div class="xd-trust__img">
-              <img src="/images/ar-platform/trust-must.webp" alt="澳門科技大學" loading="lazy" />
-            </div>
-            <div class="xd-trust__text">
-              <span class="xd-trust__name">澳門科技大學</span>
-              <span class="xd-trust__role">工程創新學院共創</span>
-            </div>
-          </div>
-          <div class="xd-trust__item">
-            <div class="xd-trust__img xd-trust__img--utm">
-              <img src="/images/ar-platform/trust-utm.webp" alt="澳門旅遊大學氹仔校區展望樓" loading="lazy" />
-            </div>
-            <div class="xd-trust__text">
-              <span class="xd-trust__name">澳門旅遊大學</span>
-              <span class="xd-trust__role">產學院共創</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CTA：全寬沉浸 -->
-    <section class="xd-cta reveal">
-      <img class="xd-cta__bg" src="/images/ar-platform/macau-cityscape.webp" alt="" aria-hidden="true" />
-      <div class="xd-cta__inner">
-        <h2>與夏鼎 × Rokid，開啟AI/AR教育之旅</h2>
-        <p>2026 首屆青少年 AR 創作大賽 · 澳門</p>
-        <div class="xd-cta__tags">
-          <span class="xd-cta__tag">入校示範課</span>
-          <span class="xd-cta__tag">師資培訓</span>
-          <span class="xd-cta__tag">平台試用</span>
-          <a class="xd-cta__tag" :href="competitionLink.url">賽事官網</a>
-        </div>
-        <div class="xd-cta__actions">
-          <button class="xd-btn xd-btn--white xd-btn--lg" @click="handleOpenLogin">立即免費試用</button>
-          <button class="xd-btn xd-btn--ghost-light xd-btn--lg">聯繫我們</button>
-        </div>
-      </div>
-    </section>
-
-    <FooterSection :footer="footer" :build-time="buildTime" />
-
-    <!-- Modals -->
-    <Teleport to="body">
-      <Transition name="modal">
-        <div v-if="showNewsModal" class="xd-modal" @click.self="showNewsModal = false">
-          <div class="xd-modal__box">
-            <button class="xd-modal__close" @click="showNewsModal = false" aria-label="關閉">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-            </button>
-            <div v-if="selectedNews" class="xd-modal__content">
-              <span class="xd-modal__date">{{ formatDate(selectedNews.date) }}</span>
-              <h2>{{ selectedNews.title }}</h2>
-              <div v-if="selectedNews.content" v-html="selectedNews.content"></div>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
-    <LoginModal v-model="showLoginModal" />
-  </div>
+      </section>
+    </template>
+    <template #credits>
+      <section class="credits" aria-labelledby="xiading-image-credits">
+        <h2 id="xiading-image-credits">圖片來源與授權</h2>
+        <p>澳門旅遊大學氹仔校區展望樓 ·
+          <a href="https://commons.wikimedia.org/wiki/File:20250812_Campus_da_Taipa,_Universidade_de_Turismo_de_Macau.jpg">攝影：Yumeto</a>
+          · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>（縮圖）
+        </p>
+      </section>
+    </template>
+    <template #closing>
+      <a :href="competitionLink.url" class="competition">2026 首屆青少年 AR 創作大賽 · 澳門 <PhArrowUpRight /></a>
+    </template>
+  </HomeShell>
 </template>
 
-
-<style lang="scss" scoped>
-// ═══════════════════════════════════════
-// 色彩系統
-// ═══════════════════════════════════════
-$steel: #4A6FA5;
-$steel-light: #6B8FC5;
-$steel-pale: #9BB8D8;
-$steel-wash: #D4E3F3;
-$ice: #E8F1FA;
-$accent: #3B5998;
-
-$bg: #F6F9FD;
-$bg-alt: #EDF2F9;
-$card: #FFFFFF;
-
-$text-dark: #1A2B42;
-$text-body: #4A5E78;
-$text-muted: #8298B2;
-$text-faint: #B0C4D8;
-
-$border: rgba(74, 111, 165, 0.1);
-$border-hover: rgba(74, 111, 165, 0.25);
-$shadow-s: 0 2px 12px rgba(74, 111, 165, 0.06);
-$shadow-m: 0 4px 24px rgba(74, 111, 165, 0.08);
-$shadow-l: 0 12px 40px rgba(74, 111, 165, 0.12);
-
-$r: 18px;
-$r-sm: 10px;
-$max-w: 1200px;
-$ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-// ═══════════════════════════════════════
-// 動畫
-// ═══════════════════════════════════════
-@keyframes gridDrift {
-  0% { transform: translate(0, 0); }
-  100% { transform: translate(60px, 60px); }
-}
-@keyframes softPulse {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 0.7; transform: scale(1.08); }
-}
-
-.reveal {
-  opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.7s $ease, transform 0.7s $ease;
-  &.revealed { opacity: 1; transform: translateY(0); }
-}
-
-// ═══════════════════════════════════════
-// 根
-// ═══════════════════════════════════════
-.xd {
-  font-family: 'Noto Sans TC', 'Zen Kaku Gothic New', sans-serif;
-  color: $text-body;
-  background: $bg;
-  min-height: 100vh;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-  ::selection { background: rgba($steel, 0.15); color: $text-dark; }
-}
-
-// ═══════════════════════════════════════
-// 背景
-// ═══════════════════════════════════════
-.xd-bg {
-  position: fixed; inset: 0;
-  pointer-events: none; z-index: 0;
-
-  &__grid {
-    position: absolute; inset: -60px;
-    background-image:
-      linear-gradient(rgba($steel, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba($steel, 0.03) 1px, transparent 1px);
-    background-size: 60px 60px;
-    animation: gridDrift 30s linear infinite;
-    mask-image: radial-gradient(ellipse 70% 50% at 50% 30%, black 10%, transparent 60%);
-  }
-
-  &__glow {
-    position: absolute; border-radius: 50%; filter: blur(120px);
-    &--1 { width: 600px; height: 400px; background: rgba($steel-wash, 0.5); top: -150px; left: 5%; animation: softPulse 20s ease-in-out infinite; }
-    &--2 { width: 400px; height: 400px; background: rgba($ice, 0.4); bottom: 20%; right: -80px; animation: softPulse 24s ease-in-out infinite 8s; }
+<style scoped lang="scss">
+.chapters {
+  display: flex;
+  gap: clamp(16px, 3vw, 70px);
+  margin-top: 38px;
+  button {
+    font-weight: 600; padding-block: 14px; color: var(--quiet);
+    border-bottom: 3px solid transparent;
+    &[aria-pressed=true], &:hover { color: var(--accent); border-bottom-color: currentColor; }
   }
 }
-
-// ═══════════════════════════════════════
-// 按鈕
-// ═══════════════════════════════════════
-.xd-btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 10px 22px; font-family: inherit; font-size: 14px; font-weight: 500;
-  border-radius: $r-sm; border: none; cursor: pointer;
-  transition: all 0.25s $ease;
-  svg { width: 16px; height: 16px; }
-
-  &--primary { background: $steel; color: white; box-shadow: 0 2px 14px rgba($steel, 0.25);
-    &:hover { background: $steel-light; transform: translateY(-1px); box-shadow: 0 6px 24px rgba($steel, 0.3); } }
-  &--ghost { background: transparent; color: $text-muted;
-    &:hover { color: $steel; background: rgba($steel, 0.06); } }
-  &--outline { background: transparent; color: $text-body; border: 1.5px solid $border;
-    &:hover { border-color: $steel; color: $steel; } }
-  &--white { background: white; color: $steel; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-    &:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.14); } }
-  &--ghost-light { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.9); border: 1px solid rgba(255,255,255,0.25);
-    &:hover { background: rgba(255,255,255,0.25); color: white; } }
-  &--lg { padding: 14px 30px; font-size: 15px; border-radius: 12px; }
-  &--block { width: 100%; justify-content: center; }
+.curriculum-intro { padding-block: 24px; max-width: 46em; line-height: 1.85; color: var(--quiet); }
+.credits {
+  color: var(--quiet); padding-bottom: 22px; font-size: 13px; line-height: 1.8;
+  h2 { margin-bottom: 5px; font: 650 14px var(--sans); letter-spacing: normal; }
+  a { text-decoration: underline; text-underline-offset: 3px; }
 }
-
-.xd-tag {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 18px;
-  background: rgba($steel, 0.06); border: 1px solid rgba($steel, 0.12);
-  border-radius: 100px; font-size: 13px; font-weight: 500; color: $steel; letter-spacing: 0.06em;
-
-  &::before {
-    content: ''; width: 6px; height: 6px; border-radius: 50%;
-    background: $steel; opacity: 0.4;
-  }
-}
-
-// ═══════════════════════════════════════
-// Section
-// ═══════════════════════════════════════
-.xd-section {
-  position: relative; z-index: 1;
-  max-width: $max-w; margin: 0 auto; padding: 80px 24px; scroll-margin-top: 100px;
-  @media (max-width: 768px) { padding: 56px 16px; }
-
-  &--alt { background: $bg-alt; max-width: none;
-    > * { max-width: $max-w; margin-left: auto; margin-right: auto; } }
-  &--full { max-width: none; padding-left: 0; padding-right: 0;
-    .xd-section__header { max-width: $max-w; margin-left: auto; margin-right: auto; padding: 0 24px; } }
-
-  &__header { text-align: center; margin-bottom: 48px; }
-  &__title {
-    font-family: 'Zen Kaku Gothic New', sans-serif;
-    font-size: clamp(26px, 4.5vw, 40px); font-weight: 700;
-    color: $text-dark; margin-top: 14px; letter-spacing: -0.01em; line-height: 1.25;
-  }
-  &__sub { font-size: 16px; color: $text-muted; margin-top: 12px; font-weight: 300; max-width: 560px; margin-left: auto; margin-right: auto; line-height: 1.7; }
-}
-
-// ═══════════════════════════════════════
-// Bento Grid 功能區
-// ═══════════════════════════════════════
-.xd-bento {
+article {
+  border-top: 1px solid var(--rule);
+  padding-block: 34px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: auto auto;
-  gap: 18px;
-
-  // 第一項佔2列，視覺主角
-  &__item--hero { grid-column: span 2; }
-
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
-    &__item--hero { grid-column: span 1; }
-  }
-
-  &__item {
-    position: relative; border-radius: $r; overflow: hidden;
-    border: 1px solid rgba($steel, 0.12);
-    box-shadow: $shadow-s;
-    cursor: pointer;
-    transition: all 0.35s $ease;
-
-    &:hover { transform: translateY(-5px); box-shadow: $shadow-l; border-color: $border-hover;
-      .xd-bento__img img { transform: scale(1.05); }
-      .xd-bento__overlay { background: linear-gradient(0deg, rgba(#0a1628, 0.88) 0%, rgba(#0a1628, 0.3) 60%, transparent 100%); }
-      .xd-bento__desc { opacity: 1; transform: translateY(0); }
-    }
-  }
-
-  &__img {
-    width: 100%; height: 100%;
-    img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s $ease; }
-    .xd-bento__item--hero & { height: 320px; }
-    height: 240px;
-    @media (max-width: 768px) { height: 220px; .xd-bento__item--hero & { height: 240px; } }
-  }
-
-  &__overlay {
-    position: absolute; inset: 0;
-    display: flex; flex-direction: column; justify-content: flex-end;
-    padding: 24px;
-    background: linear-gradient(0deg, rgba(#0a1628, 0.75) 0%, rgba(#0a1628, 0.15) 50%, transparent 100%);
-    transition: background 0.3s $ease;
-  }
-
-  &__num {
-    font-family: 'Zen Kaku Gothic New', sans-serif;
-    font-size: 40px; font-weight: 900; color: rgba(255,255,255,0.1);
-    line-height: 1; margin-bottom: 4px; letter-spacing: -0.04em;
-    .xd-bento__item--hero & { font-size: 56px; }
-  }
-
-  &__title {
-    font-family: 'Zen Kaku Gothic New', sans-serif;
-    font-size: 18px; font-weight: 700; color: white;
-    line-height: 1.3; margin-bottom: 4px;
-    .xd-bento__item--hero & { font-size: 22px; }
-  }
-
-  &__desc {
-    font-size: 13px; color: rgba(255,255,255,0.65); line-height: 1.6; font-weight: 300;
-    max-width: 400px;
-    opacity: 0; transform: translateY(8px);
-    transition: all 0.3s $ease 0.05s;
-    .xd-bento__item--hero & { font-size: 14px; }
-  }
+  grid-template-columns: 1.2fr .9fr 2fr;
+  align-items: center;
+  gap: 22px;
+  h3 { display: flex; align-items: center; gap: 16px; font: 650 clamp(22px, 1.9vw, 36px) var(--display); }
+  img { width: clamp(52px, 5vw, 92px); aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); flex: none; }
+  span { font-size: 15px; font-weight: 600; color: var(--accent); }
+  p { color: var(--quiet); line-height: 1.75; text-wrap: pretty; }
 }
-
-// ═══════════════════════════════════════
-// 場景：標籤頁切換
-// ═══════════════════════════════════════
-.xd-tabs {
-  &__nav {
-    display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
-    margin-bottom: 24px;
-  }
-
-  &__btn {
-    padding: 8px 20px; border: 1.5px solid $border;
-    border-radius: 100px; background: transparent;
-    font-family: 'Zen Kaku Gothic New', sans-serif;
-    font-size: 14px; font-weight: 500; color: $text-muted;
-    cursor: pointer; transition: all 0.25s $ease;
-
-    &:hover { border-color: $steel-pale; color: $steel; }
-
-    &--active {
-      background: $steel; border-color: $steel; color: white;
-      box-shadow: 0 2px 12px rgba($steel, 0.25);
-    }
-  }
-
-  &__panel {
-    position: relative;
-    border-radius: $r; overflow: hidden;
-    border: 1px solid $border;
-    box-shadow: $shadow-m;
-    background: $card;
-  }
-
-  &__content {
-    display: grid; grid-template-columns: 1.4fr 1fr; height: 380px;
-    @media (max-width: 768px) { grid-template-columns: 1fr; height: auto; }
-  }
-
-  &__img {
-    overflow: hidden;
-    img { width: 100%; height: 380px; object-fit: cover; display: block; }
-    @media (max-width: 768px) { img { height: 240px; } }
-  }
-
-  &__text {
-    display: flex; flex-direction: column; justify-content: center;
-    padding: 44px;
-    @media (max-width: 768px) { padding: 28px; }
-
-    h3 {
-      font-family: 'Zen Kaku Gothic New', sans-serif;
-      font-size: 26px; font-weight: 700; color: $text-dark;
-      margin-bottom: 14px; line-height: 1.3;
-    }
-    p {
-      font-size: 15px; color: $text-muted; line-height: 1.85; font-weight: 300;
-    }
-  }
-}
-
-// 進度指示器
-.xd-tabs__progress {
-  display: flex; justify-content: center; gap: 6px;
-  padding: 12px 0;
-
-  &-dot {
-    width: 24px; height: 3px;
-    border-radius: 2px; background: rgba($steel, 0.12);
-    cursor: pointer; overflow: hidden;
-    transition: all 0.3s $ease;
-    position: relative;
-
-    &::after {
-      content: ''; position: absolute; inset: 0;
-      background: $steel; border-radius: 2px;
-      transform: scaleX(0); transform-origin: left;
-    }
-
-    &--active {
-      width: 40px; background: rgba($steel, 0.15);
-      &::after { transform: scaleX(1); animation: progressFill 4s linear forwards; }
-    }
-    &--paused::after { animation-play-state: paused; }
-
-    &:hover { background: rgba($steel, 0.2); }
-  }
-}
-
-@keyframes progressFill {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
-.scene-fade-enter-active, .scene-fade-leave-active {
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-.scene-fade-enter-from { opacity: 0; transform: translateY(8px); }
-.scene-fade-leave-to { opacity: 0; transform: translateY(-8px); }
-
-// ═══════════════════════════════════════
-// 案例：大引號風格
-// ═══════════════════════════════════════
-.xd-testimonials {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
-  @media (max-width: 1024px) { grid-template-columns: 1fr; max-width: 560px; margin: 0 auto; }
-}
-
-.xd-testimonial {
-  padding: 24px; background: $card;
-  border: 1px solid $border; border-radius: $r;
-  transition: all 0.3s $ease; box-shadow: $shadow-s;
-  cursor: pointer;
-  display: flex; flex-direction: column;
-
-  &:hover { border-color: $border-hover; transform: translateY(-3px); box-shadow: $shadow-l; }
-
-  &__top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
-
-  &__quote-mark {
-    font-family: 'Zen Kaku Gothic New', serif;
-    font-size: 56px; font-weight: 900; line-height: 0.7;
-    color: rgba($steel, 0.12);
-  }
-
-  &__stat { text-align: right; }
-  &__stat-val {
-    display: block;
-    font-family: 'Zen Kaku Gothic New', sans-serif;
-    font-size: 26px; font-weight: 900; color: $steel; line-height: 1.1;
-  }
-  &__stat-lbl { font-size: 12px; color: $text-faint; font-weight: 300; }
-
-  &__text {
-    font-size: 15px; color: $text-body; line-height: 1.8;
-    margin: 0 0 auto; padding-bottom: 20px;
-    font-style: italic; font-weight: 300;
-  }
-
-  &__author {
-    display: flex; flex-direction: column; gap: 2px;
-    padding-top: 16px; border-top: 1px solid rgba($steel, 0.08);
-  }
-  &__school { font-size: 14px; font-weight: 700; color: $text-dark; }
-  &__person { font-size: 13px; color: $text-faint; font-weight: 300; }
-}
-
-// ═══════════════════════════════════════
-// 新聞：非對稱
-// ═══════════════════════════════════════
-.xd-news-grid {
-  display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px;
-  @media (max-width: 768px) { grid-template-columns: 1fr; }
-}
-
-.xd-news-featured {
-  padding: 32px; background: $card;
-  border: 1px solid $border; border-radius: $r;
-  cursor: pointer; transition: all 0.3s $ease;
-  box-shadow: $shadow-s;
-  display: flex; flex-direction: column; justify-content: flex-end;
-  min-height: 240px;
-  position: relative; overflow: hidden;
-
-  &::before {
-    content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
-    background: linear-gradient(180deg, $steel, $steel-pale);
-    border-radius: 0 2px 2px 0; opacity: 0; transition: opacity 0.3s $ease;
-  }
-
-  &:hover { border-color: $border-hover; box-shadow: $shadow-l; &::before { opacity: 1; } }
-
-  &__date { font-family: 'Zen Kaku Gothic New', monospace; font-size: 12px; color: $text-faint; font-weight: 300; }
-  &__title {
-    font-size: clamp(20px, 3vw, 28px); font-weight: 700; color: $text-dark;
-    margin: 12px 0 20px; line-height: 1.4;
-  }
-  &__link {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 14px; color: $steel; font-weight: 500;
-    svg { width: 14px; height: 14px; transition: transform 0.2s; }
-    &:hover svg { transform: translateX(3px); }
-  }
-}
-
-.xd-news-list {
-  display: flex; flex-direction: column; gap: 12px;
-
-  &__item {
-    padding: 16px 20px; background: $card;
-    border: 1px solid $border; border-radius: $r-sm;
-    cursor: pointer; transition: all 0.25s $ease;
-    &:hover { border-color: $border-hover; box-shadow: $shadow-m; }
-  }
-  &__date { font-family: 'Zen Kaku Gothic New', monospace; font-size: 11px; color: $text-faint; font-weight: 300; }
-  &__title {
-    font-size: 15px; font-weight: 700; color: $text-dark;
-    margin-top: 6px; line-height: 1.4;
-    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  &__more {
-    display: block; text-align: center; padding: 12px;
-    color: $text-muted; text-decoration: none; font-size: 13px;
-    transition: color 0.2s;
-    &:hover { color: $steel; }
-  }
-}
-
-// ═══════════════════════════════════════
-// 產學研背書
-// ═══════════════════════════════════════
-.xd-trust {
-  position: relative; z-index: 1;
-  max-width: $max-w; margin: 0 auto; padding: 48px 24px;
-
-  &__inner {
-    background: linear-gradient(135deg, $card 0%, rgba($ice, 0.5) 100%);
-    border: 1px solid $border; border-radius: 24px;
-    padding: 40px 36px; box-shadow: $shadow-m;
-    position: relative; overflow: hidden;
-
-    &::before {
-      content: ''; position: absolute; top: -60px; right: -60px;
-      width: 200px; height: 200px; border-radius: 50%;
-      background: rgba($steel-wash, 0.4); filter: blur(60px);
-      pointer-events: none;
-    }
-  }
-
-  &__title {
-    font-family: 'Zen Kaku Gothic New', sans-serif;
-    font-size: 16px; font-weight: 500; color: $text-muted;
-    text-align: center; margin-bottom: 28px; letter-spacing: 0.1em;
-    position: relative;
-
-    &::after {
-      content: ''; display: block; width: 40px; height: 2px;
-      background: linear-gradient(90deg, $steel-pale, $steel);
-      border-radius: 1px; margin: 12px auto 0;
-    }
-  }
-
-  &__items {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
-    @media (max-width: 768px) { grid-template-columns: repeat(2, 1fr); }
-    @media (max-width: 480px) { grid-template-columns: 1fr; }
-  }
-
-  &__item {
-    border-radius: 14px; overflow: hidden;
-    border: 1px solid $border; background: $card;
-    transition: all 0.35s $ease;
-    &:hover { transform: translateY(-4px); box-shadow: $shadow-l; border-color: $border-hover;
-      .xd-trust__img img { transform: scale(1.06); }
-    }
-  }
-
-  &__img {
-    height: 130px; overflow: hidden;
-    img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s $ease; }
-    &--utm img { object-position: center top; }
-  }
-
-  &__text { padding: 14px 16px; }
-
-  &__name {
-    display: block; font-size: 14px; font-weight: 700; color: $text-dark;
-  }
-
-  &__role {
-    display: block; font-size: 12px; color: $text-muted; font-weight: 300; margin-top: 3px;
-  }
-}
-
-// ═══════════════════════════════════════
-// 合作夥伴卡片
-// ═══════════════════════════════════════
-.xd-partners {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
-  @media (max-width: 768px) { grid-template-columns: 1fr; max-width: 480px; margin: 0 auto; }
-}
-
-.xd-partner {
-  background: $card; border: 1px solid $border; border-radius: $r;
-  overflow: hidden; transition: all 0.35s $ease; box-shadow: $shadow-s;
-
-  &:hover { transform: translateY(-5px); box-shadow: $shadow-l; border-color: $border-hover;
-    .xd-partner__img img { transform: scale(1.06); }
-  }
-
-  &__img {
-    position: relative; height: 200px; overflow: hidden;
-    img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s $ease; }
-    &::after {
-      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 60px;
-      background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.08));
-    }
-  }
-
-  &__badge {
-    position: absolute; top: 14px; right: 14px;
-    background: rgba($steel, 0.92); backdrop-filter: blur(10px);
-    padding: 8px 14px; border-radius: 10px; text-align: center;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-  }
-
-  &__badge-val {
-    display: block; font-family: 'Zen Kaku Gothic New', sans-serif;
-    font-size: 17px; font-weight: 900; color: white;
-  }
-
-  &__badge-lbl { font-size: 10px; color: rgba(255,255,255,0.75); font-weight: 300; }
-
-  &__body { padding: 22px 20px; }
-
-  &__name {
-    font-family: 'Zen Kaku Gothic New', sans-serif;
-    font-size: 18px; font-weight: 700; color: $text-dark; margin-bottom: 10px;
-  }
-
-  &__quote {
-    font-size: 14px; color: $text-body; line-height: 1.75; font-weight: 300;
-    margin-bottom: 14px;
-  }
-
-  &__role {
-    font-size: 12px; color: $steel; font-weight: 500;
-    padding: 5px 12px; background: rgba($steel, 0.06);
-    border: 1px solid rgba($steel, 0.1);
-    border-radius: 100px; display: inline-block;
-  }
-}
-
-// ═══════════════════════════════════════
-// 課程定位
-// ═══════════════════════════════════════
-.xd-curriculum {
-  background: #f3f7f9;
-  padding: 72px 24px 104px;
-
-  .xd-tag::before { content: none; }
-  .xd-section__title { font-size: clamp(26px, 3.1vw, 36px); margin-top: 24px; }
-  .xd-section__header { margin-bottom: 44px; }
-
-  &__intro {
-    font-size: 15px;
-    line-height: 1.8;
-    margin: 22px auto 0;
-    max-width: 780px;
-    p + p { margin-top: 4px; }
-    strong { color: $steel; }
-  }
-
-  &__cards {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
-    max-width: 1120px;
-  }
-
-  @media (max-width: 768px) {
-    padding: 56px 16px;
-    &__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
-  @media (max-width: 480px) {
-    .xd-section__header { margin-bottom: 28px; }
-    &__cards { grid-template-columns: 1fr; gap: 14px; }
-  }
-}
-
-.xd-curriculum-card {
-  min-height: 252px;
-  padding: 30px 18px 26px;
-  text-align: center;
-  background: $card;
-  border: 1px solid $border;
-  border-radius: $r-sm;
-  box-shadow: $shadow-s;
-
-  &__icon {
-    display: inline-grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: rgba($steel, 0.08);
-    color: $steel;
-    svg { width: 22px; height: 22px; }
-  }
-
-  h3 {
-    font-family: 'Zen Kaku Gothic New', sans-serif;
-    font-size: 17px;
-    font-weight: 700;
-    color: $text-dark;
-    margin-top: 14px;
-  }
-
-  &__codes { margin-top: 4px; font-size: 12px; color: $text-body; }
-  &__description { margin-top: 12px; font-size: 14px; color: $text-body; line-height: 1.75; }
-
-  @media (max-width: 480px) { min-height: auto; }
-}
-
-// ═══════════════════════════════════════
-// CTA
-// ═══════════════════════════════════════
-.xd-cta {
-  position: relative; z-index: 1;
-  margin: 0 24px; border-radius: 24px; overflow: hidden;
-  max-width: $max-w; margin-left: auto; margin-right: auto;
-
-  &__bg {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; z-index: 0;
-  }
-
-  &::after {
-    content: ''; position: absolute; inset: 0;
-    background: linear-gradient(135deg, rgba($accent, 0.9) 0%, rgba($steel, 0.85) 50%, rgba($steel-light, 0.8) 100%);
-    z-index: 1;
-  }
-
-  &__inner {
-    position: relative; z-index: 2;
-    text-align: center; padding: 72px 24px;
-    @media (max-width: 768px) { padding: 48px 20px; }
-
-    h2 {
-      font-family: 'Zen Kaku Gothic New', sans-serif;
-      font-size: clamp(26px, 4.5vw, 40px); font-weight: 700; color: white;
-      margin-bottom: 12px; letter-spacing: -0.01em;
-    }
-    p { font-size: 16px; color: rgba(255,255,255,0.75); margin-bottom: 20px; font-weight: 300; }
-  }
-
-  &__tags {
-    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px;
-  }
-
-  &__tag {
-    padding: 6px 18px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.9);
-    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25);
-    border-radius: 100px; backdrop-filter: blur(8px);
-    transition: all 0.25s $ease;
-    &:hover { background: rgba(255,255,255,0.22); }
-  }
-
-  a.xd-cta__tag { text-decoration: underline; text-underline-offset: 0.2em; }
-
-  &__actions { display: flex; gap: 14px; justify-content: center;
-    @media (max-width: 480px) { flex-direction: column; align-items: center; } }
-}
-
-// ═══════════════════════════════════════
-// Modal
-// ═══════════════════════════════════════
-.xd-modal {
-  position: fixed; inset: 0; z-index: 200;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba($bg, 0.75); backdrop-filter: blur(10px); padding: 24px;
-
-  &__box {
-    position: relative; max-width: 640px; width: 100%;
-    max-height: 80vh; overflow-y: auto;
-    background: $card; border: 1px solid $border; border-radius: $r;
-    padding: 40px; box-shadow: 0 24px 60px rgba($steel, 0.1);
-  }
-  &__close {
-    position: absolute; top: 16px; right: 16px;
-    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
-    background: rgba($steel, 0.06); border: 1px solid $border; border-radius: $r-sm;
-    color: $text-muted; cursor: pointer; transition: all 0.2s;
-    svg { width: 18px; height: 18px; }
-    &:hover { color: $text-dark; background: rgba($steel, 0.1); }
-  }
-  &__date { font-family: 'Zen Kaku Gothic New', monospace; font-size: 12px; color: $text-faint; font-weight: 300; }
-  &__content {
-    h2 { font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 24px; font-weight: 700; color: $text-dark; margin: 12px 0 20px; line-height: 1.4; }
-    :deep(p) { font-size: 15px; color: $text-body; line-height: 1.8; margin-bottom: 16px; }
-    :deep(img) { max-width: 100%; border-radius: $r-sm; }
-  }
-}
-
-.modal-enter-active, .modal-leave-active { transition: opacity 0.3s ease; }
-.modal-enter-from, .modal-leave-to { opacity: 0; }
-
-// ═══════════════════════════════════════
-// prefers-reduced-motion
-// ═══════════════════════════════════════
-@media (prefers-reduced-motion: reduce) {
-  .xd-bg__grid { animation: none; }
-  .xd-bg__glow { animation: none; }
-  .reveal { transition: opacity 0.3s ease; transform: none; }
-  .reveal.revealed { transform: none; }
-  .xd-zigzag__img:hover img,
-  .xd-hscroll__card:hover,
-  .xd-testimonial:hover,
-  .xd-news-featured:hover { transform: none; }
+.competition { display: inline-flex; align-items: center; gap: 14px; margin-top: 25px; padding-bottom: 6px; border-bottom: 1px solid; }
+@media (max-width: 760px) {
+  article { grid-template-columns: 1fr auto; gap: 12px; padding-block: 24px; }
+  article p { grid-column: 1/-1; }
+  article:has(img) { grid-template-columns: 1fr; }
+  .chapters { font-size: 15px; margin-top: 22px; }
+  .competition { font-size: 14px; }
 }
 </style>

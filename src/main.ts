@@ -13,7 +13,10 @@ import router from "./router";
 import i18n from "./i18n";
 
 // 引入全局样式 - 包含Element Plus主题定制和全局CSS变量
+import "@fontsource-variable/manrope";
+import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./assets/styles/global.scss";
+import "./assets/styles/home.scss";
 
 // 创建并挂载Vue应用
 const app = createApp(App);

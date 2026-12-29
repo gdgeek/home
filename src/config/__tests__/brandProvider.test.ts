@@ -10,7 +10,7 @@ import * as fc from 'fast-check'
  * window.__BRAND_ID__ > URL ?brand 参数 > 域名映射 > 默认值
  */
 
-const VALID_BRANDS = ['xingkou', 'xiading-rokid', 'xrugc', 'mrpp'] as const
+const VALID_BRANDS = ['xingkou', 'xiading-macau', 'xiading-rokid', 'xrugc', 'mrpp'] as const
 
 async function loadBrandProvider() {
   vi.resetModules()
@@ -63,6 +63,15 @@ describe('brandProvider - brand resolution priority', () => {
     const { resolveBrandIdFromSources } = await loadBrandProvider()
     expect(resolveBrandIdFromSources({ injectedBrandId: '', hostname: 'xiading.cc' })).toBe('xiading-rokid')
     expect(resolveBrandIdFromSources({ injectedBrandId: '', hostname: 'xiading.hxgxonline.com' })).toBe('xiading-rokid')
+  })
+
+  it('keeps both existing aliases and exposes the standalone Macau edition explicitly', async () => {
+    const { resolveBrandIdFromSources } = await loadBrandProvider()
+    for (const hostname of ['xiading.cc', 'xiading.hxgxonline.com', 'dev.xrugc.com']) {
+      expect(resolveBrandIdFromSources({ hostname, urlBrandId: 'xiading' })).toBe('xiading-rokid')
+      expect(resolveBrandIdFromSources({ hostname, urlBrandId: 'xiading-macau' })).toBe('xiading-macau')
+      expect(resolveBrandIdFromSources({ hostname, injectedBrandId: 'xiading', urlBrandId: 'xiading-macau' })).toBe('xiading-rokid')
+    }
   })
 
   it('defaults to xrugc when neither is set', async () => {

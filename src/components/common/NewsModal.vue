@@ -9,12 +9,16 @@
  * - 焦点陷阱：Tab 键在弹窗内循环
  */
 import { ref, watch, nextTick, computed } from 'vue'
+import { PhX } from '@phosphor-icons/vue'
+import { getCurrentBrandId } from '@/config/brandProvider'
 import DOMPurify from 'dompurify'
 import type { NewsItem } from '@/types'
 
+const brand = getCurrentBrandId()
 const props = defineProps<{
   modelValue: boolean
   news: NewsItem | null
+  closeLabel?: string
   formatDate: (dateString: string) => string
 }>()
 
@@ -96,7 +100,7 @@ watch(
     <Transition name="news-modal">
       <div
         v-if="modelValue"
-        class="nm-overlay"
+        class="nm-overlay home" :data-brand="brand"
         @click.self="close"
       >
         <!-- 需求 11.1: role="dialog" aria-modal="true" -->
@@ -109,27 +113,26 @@ watch(
           aria-labelledby="news-modal-title"
           @keydown="handleKeydown"
         >
-          <!-- 需求 11.3/11.4: 关闭按钮接收初始焦点，ESC 关闭 -->
-          <button
-            ref="closeButtonRef"
-            class="nm-close"
-            :aria-label="'关闭'"
-            @click="close"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-          </button>
-
-          <div v-if="news" class="nm-content">
-            <div class="nm-header">
+          <header class="nm-header">
+            <div v-if="news" class="nm-meta">
               <span v-if="news.category" class="nm-category">{{ news.category.name }}</span>
-              <span class="nm-date">{{ formatDate(news.date) }}</span>
+              <time :datetime="news.date">{{ formatDate(news.date) }}</time>
             </div>
+            <button
+              ref="closeButtonRef"
+              class="nm-close"
+              :aria-label="closeLabel || '关闭'"
+              @click="close"
+            >
+              <PhX :size="20" />
+            </button>
+          </header>
+
+          <div v-if="news" class="nm-content" tabindex="0" role="region" aria-labelledby="news-modal-title">
             <!-- 需求 11.2: id="news-modal-title" 供 aria-labelledby 引用 -->
             <h2 id="news-modal-title" class="nm-title">{{ news.title }}</h2>
             <div v-if="news.excerpt" class="nm-excerpt">{{ news.excerpt }}</div>
-            <div v-if="sanitizedContent" class="nm-body" v-html="sanitizedContent"></div>
+            <div v-if="sanitizedContent" class="nm-body prose" v-html="sanitizedContent"></div>
           </div>
         </div>
       </div>
@@ -142,148 +145,80 @@ watch(
   position: fixed;
   inset: 0;
   z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  padding: 24px;
+  display: grid;
+  place-items: center;
+  background: rgb(4 12 25 / 55%);
+  backdrop-filter: blur(12px);
+  padding: 16px;
 }
-
 .nm-box {
-  position: relative;
-  max-width: 700px;
-  width: 100%;
-  max-height: 80vh;
-  overflow-y: auto;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
-  outline: none;
-
-  @media (max-width: 768px) {
-    max-height: 90vh;
-    border-radius: 8px;
-  }
+  --inset: clamp(22px, 4vw, 54px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 800px);
+  min-width: 0;
+  max-height: min(88dvh, 1080px);
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: 0 25px 60px #07142630;
 }
-
 .nm-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.06);
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 40px;
+  height: 40px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
   border-radius: 50%;
-  color: #666;
-  cursor: pointer;
-  transition: all 0.2s;
-  z-index: 1;
-
-  &:hover {
-    background: rgba(0, 0, 0, 0.12);
-    color: #333;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #4f46e5;
-    outline-offset: 2px;
-  }
+  &:hover { color: var(--accent); background: var(--tint); }
 }
-
 .nm-content {
-  padding: 40px;
-
-  @media (max-width: 768px) {
-    padding: 24px 20px;
-  }
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--inset) var(--inset);
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 }
-
 .nm-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  gap: 16px;
+  padding: 14px 16px 14px var(--inset);
+  border-bottom: 1px solid var(--rule);
+}
+.nm-meta {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 20px;
+  font-size: 14px;
+  color: var(--quiet);
 }
-
-.nm-category {
-  display: inline-block;
-  padding: 4px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  border-radius: 100px;
-  background: rgba(79, 70, 229, 0.1);
-  color: #4f46e5;
+.nm-category { color: var(--accent); font-weight: 650; }
+.nm-content .nm-title {
+  margin-block: 24px;
+  font: 650 clamp(24px, 2.2vw, 38px)/1.36 var(--display);
+  text-wrap: pretty;
 }
-
-.nm-date {
-  font-size: 13px;
-  color: #888;
-}
-
-.nm-title {
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.4;
-  color: #111;
-  margin-bottom: 16px;
-
-  @media (max-width: 768px) {
-    font-size: 18px;
-  }
-}
-
 .nm-excerpt {
-  font-size: 15px;
-  color: #555;
-  line-height: 1.7;
-  margin-bottom: 20px;
-  padding: 12px 16px;
-  background: rgba(0, 0, 0, 0.03);
-  border-left: 3px solid #4f46e5;
-  border-radius: 0 6px 6px 0;
+  font-size: clamp(16px, 1.3vw, 20px);
+  color: var(--quiet);
+  line-height: 1.75;
+  margin-bottom: 25px;
+  padding-bottom: 25px;
+  border-bottom: 1px solid var(--rule);
 }
-
-.nm-body {
-  font-size: 15px;
-  color: #333;
-  line-height: 1.8;
-
-  :deep(p) { margin-bottom: 14px; }
-  :deep(img) { max-width: 100%; border-radius: 8px; margin: 12px 0; }
-  :deep(h1), :deep(h2), :deep(h3), :deep(h4) {
-    margin: 20px 0 10px;
-    font-weight: 600;
-    color: #111;
+@media (prefers-reduced-motion: no-preference) {
+  .news-modal-enter-active, .news-modal-leave-active {
+    transition: opacity .25s;
+    .nm-box { transition: transform .25s; }
   }
-  :deep(a) { color: #4f46e5; }
-}
-
-// Transition
-.news-modal-enter-active,
-.news-modal-leave-active {
-  transition: opacity 0.25s ease;
-
-  .nm-box {
-    transition: transform 0.25s ease, opacity 0.25s ease;
-  }
-}
-
-.news-modal-enter-from,
-.news-modal-leave-to {
-  opacity: 0;
-
-  .nm-box {
-    transform: scale(0.95) translateY(12px);
+  .news-modal-enter-from, .news-modal-leave-to {
     opacity: 0;
+    .nm-box { transform: translateY(12px); }
   }
 }
 </style>

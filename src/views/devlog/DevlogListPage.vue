@@ -1,252 +1,93 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { PhArrowUpRight } from '@phosphor-icons/vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useBrand } from '@/composables/useBrand'
-import { useLocaleRoute } from '@/composables/useLocaleRoute'
 import { devlogEntries } from '@/services/devlog'
+import DevlogLayout from './DevlogLayout.vue'
 
 const route = useRoute()
-const { t } = useI18n({ useScope: 'global' })
-const { brandName, locale: brandLocale, theme } = useBrand()
-useLocaleRoute(brandLocale.value)
-
-const entries = computed(() => devlogEntries)
-
-function formatDate(dateString: string): string {
-  const date = new Date(`${dateString}T00:00:00`)
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric'
-  })
+const { t, locale } = useI18n({ useScope: 'global' })
+const { brandId } = useBrand()
+const artwork = {
+  xrugc: 'xr-tide', mrpp: 'engine-light', xingkou: 'book-nature',
+  'xiading-macau': 'macau-city', 'xiading-rokid': 'ocean',
 }
+const dates = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
 </script>
 
 <template>
-  <main class="devlog-page">
-    <header class="devlog-nav">
-      <RouterLink :to="{ path: '/', query: route.query }" class="devlog-nav__brand">
-        <img :src="theme.logoPath" :alt="theme.logoAlt" />
-        <span>{{ brandName }}</span>
-      </RouterLink>
-      <RouterLink :to="{ path: '/', query: route.query }" class="devlog-nav__link">
-        {{ t('devlog.backHome') }}
-      </RouterLink>
+  <DevlogLayout>
+    <header class="journal-heading">
+      <div>
+        <span class="overline">{{ t('devlog.kicker') }}</span>
+        <h1>{{ t('devlog.title') }}</h1>
+        <p>{{ t('devlog.subtitle') }}</p>
+      </div>
+      <img :src="'/art/' + artwork[brandId] + '.webp'" alt="" />
     </header>
 
-    <section class="devlog-hero">
-      <span class="devlog-kicker">{{ t('devlog.kicker') }}</span>
-      <h1>{{ t('devlog.title') }}</h1>
-      <p>{{ t('devlog.subtitle') }}</p>
-    </section>
-
-    <section v-if="entries.length > 0" class="devlog-list" :aria-label="t('devlog.listLabel')">
-      <article v-for="entry in entries" :key="entry.slug" class="devlog-card">
-        <div class="devlog-card__meta">
-          <time :datetime="entry.date">{{ formatDate(entry.date) }}</time>
-          <span v-if="entry.tags.length">{{ entry.tags.join(' / ') }}</span>
-        </div>
-        <h2>{{ entry.title }}</h2>
-        <p>{{ entry.excerpt }}</p>
-        <RouterLink
-          :to="{ path: `/devlog/${entry.slug}`, query: route.query }"
-          class="devlog-card__link"
-        >
-          {{ t('devlog.readMore') }}
+    <section v-if="devlogEntries.length" :aria-label="t('devlog.listLabel')">
+      <article v-for="entry in devlogEntries" :key="entry.slug">
+        <RouterLink :to="{ path: '/devlog/' + entry.slug, query: route.query }" class="entry">
+          <time :datetime="entry.date">{{ dates.format(new Date(entry.date + 'T00:00:00')) }}</time>
+          <div>
+            <h2>{{ entry.title }}</h2>
+            <p>{{ entry.excerpt }}</p>
+            <span v-if="entry.tags.length" class="tags">{{ entry.tags.join('　/　') }}</span>
+          </div>
+          <span class="circle-action"><PhArrowUpRight /></span>
         </RouterLink>
       </article>
     </section>
 
-    <section v-else class="devlog-empty">
+    <section v-else class="block">
       <h2>{{ t('devlog.emptyTitle') }}</h2>
       <p>{{ t('devlog.emptyBody') }}</p>
     </section>
-  </main>
+  </DevlogLayout>
 </template>
 
 <style lang="scss" scoped>
-.devlog-page {
-  min-height: 100vh;
-  background:
-    radial-gradient(circle at 18% 12%, rgba(14, 165, 233, 0.16), transparent 30%),
-    linear-gradient(180deg, #0a0f1a 0%, #111827 100%);
-  color: #cbd5e1;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.devlog-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 24px;
-
-  &__brand,
-  &__link {
-    color: #f8fafc;
-    text-decoration: none;
-  }
-
-  &__brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    font-size: 15px;
-    font-weight: 700;
-
-    img {
-      width: 34px;
-      height: 34px;
-      object-fit: contain;
-    }
-
-    span {
-      overflow-wrap: anywhere;
-    }
-  }
-
-  &__link {
-    flex: 0 0 auto;
-    padding: 9px 14px;
-    border: 1px solid rgba(125, 211, 252, 0.28);
-    border-radius: 8px;
-    color: #bae6fd;
-    font-size: 14px;
-    font-weight: 600;
-    transition: background 0.2s ease, border-color 0.2s ease;
-
-    &:hover {
-      border-color: rgba(125, 211, 252, 0.52);
-      background: rgba(14, 165, 233, 0.12);
-    }
-  }
-}
-
-.devlog-hero {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 72px 24px 44px;
-
-  h1 {
-    max-width: 760px;
-    margin: 12px 0 16px;
-    color: #f8fafc;
-    font-size: clamp(36px, 7vw, 68px);
-    line-height: 1.05;
-    font-weight: 900;
-  }
-
-  p {
-    max-width: 620px;
-    color: #94a3b8;
-    font-size: 18px;
-    line-height: 1.7;
-  }
-}
-
-.devlog-kicker {
-  display: inline-flex;
-  padding: 6px 12px;
-  border: 1px solid rgba(14, 165, 233, 0.28);
-  border-radius: 8px;
-  color: #7dd3fc;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
-.devlog-list {
+.journal-heading {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 24px 24px 96px;
-
-  @media (max-width: 920px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-    padding-bottom: 64px;
+  grid-template-columns: 1fr 40%;
+  align-items: center;
+  gap: 5vw;
+  padding-block: clamp(46px, 5vw, 90px);
+  img { width: 100%; aspect-ratio: 2.17; object-fit: cover; border-radius: var(--radius); }
+}
+h1 { font: 650 clamp(44px, 5.75vw, 96px)/1.09 var(--display); letter-spacing: -.05em; text-wrap: balance; }
+p { margin-top: 17px; color: var(--quiet); font-size: clamp(16px, 1.25vw, 21px); max-width: 48ch; }
+.entry {
+  display: grid;
+  grid-template-columns: minmax(145px, 19%) minmax(0, 1fr) auto;
+  gap: clamp(26px, 4vw, 76px);
+  align-items: start;
+  border-top: 1px solid var(--rule);
+  padding-block: clamp(30px, 3.5vw, 60px);
+  time { padding-top: 5px; color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums; }
+  h2 { font-size: clamp(23px, 2.1vw, 35px); line-height: 1.35; letter-spacing: -.025em; text-wrap: pretty; }
+  p { max-width: 50em; font-size: 16px; margin-block: 12px 18px; line-height: 1.8; }
+  .tags { font-size: 13px; font-weight: 550; color: var(--quiet); }
+  &:hover, &:focus-visible {
+    h2 { color: var(--accent); }
+    .circle-action { color: var(--paper); background: var(--ink); border-color: var(--ink); }
   }
 }
-
-.devlog-card {
-  display: flex;
-  min-height: 260px;
-  flex-direction: column;
-  padding: 22px;
-  border: 1px solid rgba(14, 165, 233, 0.16);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.045);
-  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-
-  &:hover {
-    transform: translateY(-3px);
-    border-color: rgba(56, 189, 248, 0.42);
-    background: rgba(255, 255, 255, 0.065);
-  }
-
-  h2 {
-    margin: 18px 0 10px;
-    color: #f8fafc;
-    font-size: 22px;
-    line-height: 1.3;
-  }
-
-  p {
-    color: #94a3b8;
-    font-size: 15px;
-    line-height: 1.7;
-  }
-
-  &__meta {
-    display: flex;
-    min-height: 42px;
-    flex-wrap: wrap;
+@media (max-width: 760px) {
+  .journal-heading { grid-template-columns: 1fr; gap: 28px; padding-block: 42px 28px; }
+  .journal-heading img { aspect-ratio: 2.65; object-position: 50% 40%; }
+  .entry {
+    grid-template-columns: 1fr auto;
     gap: 8px;
-    color: #64748b;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-
-  &__link {
-    margin-top: auto;
-    padding-top: 22px;
-    color: #7dd3fc;
-    font-weight: 700;
-    text-decoration: none;
-
-    &:hover {
-      color: #e0f2fe;
-    }
-  }
-}
-
-.devlog-empty {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 24px 24px 96px;
-
-  h2 {
-    color: #f8fafc;
-    font-size: 26px;
-    line-height: 1.3;
-  }
-
-  p {
-    margin-top: 10px;
-    color: #94a3b8;
-    font-size: 16px;
-    line-height: 1.7;
+    align-items: center;
+    padding-block: 24px 32px;
+    time { font-size: 14px; padding-top: 0; }
+    div { grid-row: 2; grid-column: 1/-1; }
+    p { font-size: 15px; }
+    .circle-action { width: 34px; height: 34px; }
   }
 }
 </style>
